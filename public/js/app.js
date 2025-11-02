@@ -22,8 +22,9 @@ function createItemCard(item) {
     div.innerHTML = `
         <h4>${item.name}</h4>
         <p>${item.description || '无描述'}</p>
-        <p>重量: ${item.weight || '未知'}</p>
+        <p>重量: ${item.weight || '未知'} kg</p>
         <p>尺寸: ${item.dimensions || '未知'}</p>
+        <p>运费: ${item.shipping_fee !== null ? `¥${item.shipping_fee}` : '未计算'}</p>
         <button onclick="viewLogistics(${item.id})">查看物流</button>
     `;
     return div;
@@ -102,7 +103,7 @@ itemForm.addEventListener('submit', async (e) => {
     };
 
     try {
-        const response = await fetch('/items', {
+        const response = await fetch('/items', { 
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -115,10 +116,11 @@ itemForm.addEventListener('submit', async (e) => {
             itemForm.reset();
             fetchItems();
         } else {
-            throw new Error('添加失败');
+            const errorData = await response.json();
+            throw new Error(errorData.error || '添加失败');
         }
     } catch (error) {
-        showNotification('添加物品失败', 'error');
+        showNotification(error.message || '添加物品失败', 'error');
     }
 });
 

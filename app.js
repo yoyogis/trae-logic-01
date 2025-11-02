@@ -13,13 +13,24 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// 初始化数据库表
-createTables();
-
-// 基本路由
-app.get('/api', (req, res) => {
-  res.json({ message: 'Welcome to Express Server with SQLite support!' });
-});
+// 初始化数据库表并启动服务器
+(async () => {
+  try {
+    await createTables();
+    
+    // 基本路由
+    app.get('/api', (req, res) => {
+      res.json({ message: 'Welcome to Express Server with SQLite support!' });
+    });
+    
+    // 启动服务器
+    app.listen(port, () => {
+      console.log(`Server is running on http://localhost:${port}`);
+    });
+  } catch (err) {
+    console.error('初始化数据库失败:', err);
+  }
+})();
 
 // 用户相关路由
 app.post('/users', async (req, res) => {
