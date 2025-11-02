@@ -7,6 +7,45 @@ const itemSelect = document.getElementById('itemSelect');
 const statusSelect = document.getElementById('statusSelect');
 const notification = document.getElementById('notification');
 
+// 物流状态流转规则定义（与后端保持一致）
+const statusTransitions = {
+  PENDING: ['IN_TRANSIT', 'CANCELLED'],
+  IN_TRANSIT: ['AT_WAREHOUSE', 'EXCEPTION', 'RETURNING'],
+  AT_WAREHOUSE: ['IN_TRANSIT', 'OUT_FOR_DELIVERY', 'EXCEPTION', 'RETURNING'],
+  OUT_FOR_DELIVERY: ['DELIVERED', 'FAILED_ATTEMPT', 'EXCEPTION'],
+  FAILED_ATTEMPT: ['OUT_FOR_DELIVERY', 'EXCEPTION', 'RETURNING'],
+  EXCEPTION: ['IN_TRANSIT', 'OUT_FOR_DELIVERY', 'RETURNING'],
+  RETURNING: ['RETURNED', 'EXCEPTION'],
+  // 终态不能转换到任何其他状态
+  DELIVERED: [],
+  RETURNED: [],
+  CANCELLED: []
+};
+
+// 验证状态流转是否合法
+function isValidStatusTransition(currentStatus, newStatus) {
+  // 检查状态是否存在
+  if (!statusTransitions[currentStatus]) {
+    throw new Error(`无效的当前状态: ${currentStatus}`);
+  }
+  if (!statusTransitions[newStatus]) {
+    throw new Error(`无效的目标状态: ${newStatus}`);
+  }
+  
+  // 检查是否允许从当前状态转换到目标状态
+  return statusTransitions[currentStatus].includes(newStatus);
+}
+
+// 检查状态是否为终态
+function isFinalStatus(status) {
+  return ['DELIVERED', 'RETURNED', 'CANCELLED'].includes(status);
+}
+
+// 获取所有可能的状态
+function getAllStatuses() {
+  return Object.keys(statusTransitions);
+}
+
 // 工具函数
 function showNotification(message, type = 'success') {
     notification.textContent = message;
@@ -132,6 +171,14 @@ logisticsForm.addEventListener('submit', async (e) => {
     };
 
     try {
+        // 前端验证：创建物流记录时状态必须为 PENDING
+        const selectedStatusOption = statusSelect.options[statusSelect.selectedIndex];
+        const statusName = selectedStatusOption.textContent;
+        
+        if (!statusName.includes('待发货')) {
+            throw new Error('创建物流记录时状态必须为 待发货');
+        }
+        
         const response = await fetch('/logistics', {
             method: 'POST',
             headers: {
@@ -145,10 +192,11 @@ logisticsForm.addEventListener('submit', async (e) => {
             logisticsForm.reset();
             viewLogistics(formData.item_id);
         } else {
-            throw new Error('添加失败');
+            const errorData = await response.json();
+            throw new Error(errorData.error || '添加失败');
         }
     } catch (error) {
-        showNotification('添加物流记录失败', 'error');
+        showNotification(error.message || '添加物流记录失败', 'error');
     }
 });
 
