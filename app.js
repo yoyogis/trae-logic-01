@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const db = require('./utils/db');
 const { createTables } = require('./models/init');
 const itemsRouter = require('./routes/items');
@@ -10,12 +11,13 @@ const port = 3000;
 // 中间件设置
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(express.static(path.join(__dirname, 'public')));
 
 // 初始化数据库表
 createTables();
 
 // 基本路由
-app.get('/', (req, res) => {
+app.get('/api', (req, res) => {
   res.json({ message: 'Welcome to Express Server with SQLite support!' });
 });
 
