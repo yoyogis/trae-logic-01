@@ -1,5 +1,21 @@
 const db = require('../utils/db');
 
+// 检查并添加缺失的字段
+const checkAndAddMissingFields = async () => {
+  try {
+    // 检查items表是否有shipping_fee字段
+    const itemsTableInfo = await db.all(`PRAGMA table_info(items)`);
+    const hasShippingFee = itemsTableInfo.some(column => column.name === 'shipping_fee');
+    
+    if (!hasShippingFee) {
+      await db.run(`ALTER TABLE items ADD COLUMN shipping_fee INTEGER`);
+      console.log('已为items表添加shipping_fee字段');
+    }
+  } catch (err) {
+    console.error('检查或添加字段失败:', err);
+  }
+};
+
 // 创建所有数据库表
 const createTables = async () => {
   try {
@@ -21,6 +37,7 @@ const createTables = async () => {
         description TEXT,
         weight REAL,
         dimensions TEXT,
+        shipping_fee INTEGER,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
       )
@@ -64,6 +81,9 @@ const createTables = async () => {
         [name, description]
       );
     }
+
+    // 检查并添加缺失的字段
+    await checkAndAddMissingFields();
 
     console.log('数据库表创建成功');
   } catch (err) {
